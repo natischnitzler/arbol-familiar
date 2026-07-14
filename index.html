@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Árbol Familiar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Assistant:wght@300;400;600;700&display=swap');
+
+  :root{
+    --ink:#1f2a24;
+    --cream:#f6f1e4;
+    --olive:#5c6b47;
+    --olive-dark:#3d4630;
+    --gold:#b98a3c;
+    --line:#d8cfb6;
+    --card:#fffdf7;
+    --done:#5c8a5c;
+    --done-bg:#e9f2e6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Assistant',sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:26px 16px 60px;}
+
+  header{text-align:center;margin-bottom:14px;}
+  .eyebrow{
+    font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--olive);font-weight:700;
+  }
+  h1{
+    font-family:'Frank Ruhl Libre',serif;font-weight:900;
+    font-size:2.1rem;margin:6px 0 4px;color:var(--olive-dark);line-height:1.1;
+  }
+  .subtitle{font-size:14.5px;color:#5a5346;max-width:440px;margin:0 auto 18px;line-height:1.5;}
+
+  .progress-wrap{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;margin-bottom:22px;
+  }
+  .progress-label{
+    display:flex;justify-content:space-between;font-size:13px;
+    font-weight:700;color:var(--olive-dark);margin-bottom:8px;
+  }
+  .progress-bar{background:#eee7d3;height:8px;border-radius:6px;overflow:hidden;}
+  .progress-fill{background:var(--done);height:100%;border-radius:6px;transition:width .3s ease;}
+
+  .section{margin-bottom:22px;}
+  .section-title{
+    font-family:'Frank Ruhl Libre',serif;
+    font-size:1.15rem;color:var(--olive-dark);
+    margin:0 0 10px;padding-bottom:6px;
+    border-bottom:2px solid var(--line);
+  }
+
+  .branch{position:relative;margin-bottom:4px;}
+  .branch.indent1{margin-left:14px;padding-left:14px;border-left:2px solid var(--line);}
+  .branch.indent2{margin-left:14px;padding-left:14px;border-left:2px solid #e3dbc4;}
+
+  .couple-label{
+    font-size:11.5px;font-weight:700;color:#9a8f6f;
+    text-transform:uppercase;letter-spacing:.06em;
+    margin:10px 0 4px;
+  }
+
+  .pill{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--card);border:1.5px solid var(--line);
+    border-radius:10px;padding:12px 14px;margin-bottom:8px;
+    cursor:pointer;transition:border-color .15s ease, background .15s ease;
+  }
+  .pill:active{transform:scale(0.99);}
+  .pill.done{background:var(--done-bg);border-color:var(--done);}
+  .pill-name{font-weight:700;font-size:15px;color:var(--ink);}
+  .pill.done .pill-name{color:var(--olive-dark);}
+  .pill-status{font-size:13px;color:#a39a80;}
+  .pill.done .pill-status{color:var(--done);font-weight:700;}
+  .check{
+    width:22px;height:22px;border-radius:50%;
+    border:2px solid var(--line);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;color:transparent;margin-right:10px;
+  }
+  .pill.done .check{background:var(--done);border-color:var(--done);color:#fff;}
+  .pill-left{display:flex;align-items:center;min-width:0;}
+  .pill-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;}
+
+  .form-panel{
+    background:var(--card);border:1.5px solid var(--olive);
+    border-radius:10px;padding:16px;margin:-2px 0 10px;
+  }
+  .form-panel label{
+    display:block;font-size:12.5px;font-weight:700;color:var(--olive-dark);
+    margin:10px 0 5px;
+  }
+  .form-panel label:first-of-type{margin-top:0;}
+  .form-panel input{
+    width:100%;padding:11px 12px;border:1.5px solid var(--line);
+    border-radius:8px;font-size:16px;font-family:'Assistant',sans-serif;background:#fffef9;
+  }
+  .form-panel input[dir="rtl"]{font-family:'Frank Ruhl Libre',serif;font-size:18px;}
+  .form-panel input:focus{outline:2px solid var(--olive);outline-offset:1px;}
+  .date-row{display:flex;gap:8px;}
+  .date-row .dia-field{flex:0 0 68px;}
+  .date-row .mes-field{flex:1;}
+  .date-row .anio-field{flex:0 0 90px;}
+  .form-panel select{
+    width:100%;padding:11px 8px;border:1.5px solid var(--line);
+    border-radius:8px;font-size:16px;font-family:'Assistant',sans-serif;background:#fffef9;
+  }
+  .form-panel select:focus{outline:2px solid var(--olive);outline-offset:1px;}
+  .form-actions{display:flex;gap:8px;margin-top:14px;}
+  .btn{
+    flex:1;padding:11px;border:none;border-radius:8px;font-size:14.5px;
+    font-weight:700;cursor:pointer;font-family:'Assistant',sans-serif;
+  }
+  .btn-save{background:var(--olive-dark);color:#fdf9ee;}
+  .btn-save:hover{background:var(--olive);}
+  .btn-save:disabled{background:#b7b09c;}
+  .btn-cancel{background:transparent;color:#8a8371;border:1.5px solid var(--line);}
+  .form-msg{font-size:12.5px;margin-top:8px;color:#a3402f;font-weight:600;}
+
+  .footer-note{text-align:center;font-size:12px;color:#a19a86;margin-top:26px;line-height:1.6;}
+
+  .export-bar{display:flex;gap:8px;margin-bottom:18px;}
+  .export-btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+    background:var(--card);border:1.5px solid var(--olive);color:var(--olive-dark);
+    padding:11px 8px;border-radius:9px;font-size:13.5px;font-weight:700;
+    cursor:pointer;font-family:'Assistant',sans-serif;
+  }
+  .export-btn:hover{background:#eee6cf;}
+  .pill-full{font-size:12.5px;color:#8a8371;margin-top:1px;}
+
+  #printArea{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{display:block;position:absolute;top:0;left:0;width:100%;padding:20px;}
+    #printArea h1{font-family:'Frank Ruhl Libre',serif;color:#3d4630;margin-bottom:2px;}
+    #printArea table{width:100%;border-collapse:collapse;margin-top:14px;}
+    #printArea th, #printArea td{border:1px solid #ccc;padding:6px 8px;font-size:12px;text-align:left;}
+    #printArea th{background:#eee6cf;}
+    #printArea td[dir="rtl"]{font-family:'Frank Ruhl Libre',serif;font-size:13px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Un regalo para la Oma</div>
+    <h1>Árbol Familiar</h1>
+    <p class="subtitle">Tocá tu nombre, completá tu fecha de nacimiento y tu nombre en hebreo. Se guarda al toque y tu tarjeta se pone verde ✅</p>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span id="progressText">Cargando...</span>
+      <span id="progressPct"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <button class="export-btn" style="width:100%;margin-bottom:18px;" onclick="goToNextPending()">👉 Completar el siguiente</button>
+
+  <div id="tree"></div>
+
+  <div class="export-bar" style="margin-top:22px;">
+    <button class="export-btn" onclick="exportExcel()">⬇ Excel (.xlsx)</button>
+    <button class="export-btn" onclick="exportPDF()">⬇ PDF</button>
+  </div>
+
+  <p class="footer-note">Si te equivocás, podés tocar tu tarjeta de nuevo y corregir los datos.</p>
+</div>
+
+<div id="printArea">
+  <h1>Árbol Familiar</h1>
+  <div id="printMeta" style="font-size:12px;color:#666;"></div>
+  <table id="printTable">
+    <thead><tr><th>Nombre completo</th><th>Relación / apodo</th><th>Fecha de nacimiento</th><th>Nombre en hebreo</th></tr></thead>
+    <tbody id="printTableBody"></tbody>
+  </table>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+// ---- Estructura del árbol ----
+const TREE = [
+  { title: "Bisabuelos", members: [
+    {id:"a-papa-oma", name:"Papá de la Oma"},
+    {id:"a-mama-oma", name:"Mamá de la Oma"},
+    {id:"a-papa-opa", name:"Papá del Opa"},
+    {id:"a-mama-opa", name:"Mamá del Opa"},
+  ]},
+  { title: "Oma y Opa", members: [
+    {id:"a-oma", name:"Oma"},
+    {id:"a-opa", name:"Opa"},
+  ]},
+  { title: "Rosa y Fredy", couple:"Rosa (hermana de la Oma) y Fredy", members: [
+    {id:"r-rosa", name:"Rosa"},
+    {id:"r-fredy", name:"Fredy"},
+  ], children: [
+    { members:[{id:"r1-miriam", name:"Miriam"}] }
+  ]},
+  { title: "Hijo 1", couple:"Evelyn y Germán", members: [
+    {id:"1-evelyn", name:"Evelyn"},
+    {id:"1-german", name:"Germán"},
+  ], children: [
+    { couple:"Alejandro y Laura", members:[
+        {id:"1a-alejandro",name:"Alejandro"},{id:"1a-laura",name:"Laura"}
+      ], children:[
+        { members:[{id:"1a1-luciano",name:"Luciano"}] }
+      ]
+    },
+    { couple:"Andrés y Caro", members:[
+        {id:"1b-andres",name:"Andrés"},{id:"1b-caro",name:"Caro"}
+      ], children:[
+        { members:[{id:"1b1-rafa",name:"Rafa"}] }
+      ]
+    },
+  ]},
+  { title: "Hijo 2", couple:"Sylvia y Lucho", members: [
+    {id:"2-sylvia", name:"Sylvia"},
+    {id:"2-lucho", name:"Lucho"},
+  ], children: [
+    { couple:"Karen y Martín", members:[
+        {id:"2a-karen",name:"Karen"},{id:"2a-martin",name:"Martín"}
+      ], children:[
+        { members:[{id:"2a1-ariel",name:"Ariel"},{id:"2a1-mijael",name:"Mijael"}] }
+      ]
+    },
+    { couple:"Gabriel y Dafi", members:[
+        {id:"2b-gabriel",name:"Gabriel"},{id:"2b-dafi",name:"Dafi"}
+      ], children:[
+        { members:[{id:"2b1-cami",name:"Cami"}] }
+      ]
+    },
+    { couple:"Dani y Denisse", members:[
+        {id:"2c-dani",name:"Dani"},{id:"2c-denisse",name:"Denisse"}
+      ], children:[
+        { members:[{id:"2c1-mica",name:"Mica"},{id:"2c1-itai",name:"Itai"}] },
+        { members:[{id:"2c2-rafa",name:"Rafa"}] }
+      ]
+    },
+  ]},
+  { title: "Hijo 3", couple:"Dani y Karen", members: [
+    {id:"3-dani", name:"Dani"},
+    {id:"3-karen", name:"Karen"},
+  ], children: [
+    { members:[{id:"3a-nicole",name:"Nicole"}] },
+    { couple:"Natalia y Tomás", members:[
+        {id:"3b-natalia",name:"Natalia"},{id:"3b-tomas",name:"Tomás"}
+      ], children:[
+        { members:[{id:"3b1-tali",name:"Tali"}] }
+      ]
+    },
+    { members:[{id:"3c-mijael",name:"Mijael"}] },
+    { members:[{id:"3d-ilan",name:"Ilan"}] },
+  ]},
+];
+
+let DATA = {}; // id -> {fecha, hebreo}
+let openId = null;
+
+function collectAllMembers(nodes, acc){
+  for(const n of nodes){
+    if(n.members) for(const m of n.members) acc.push(m);
+    if(n.children) collectAllMembers(n.children, acc);
+  }
+  return acc;
+}
+const ALL_MEMBERS = collectAllMembers(TREE, []);
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+function fmtFecha(f){
+  if(!f) return '';
+  const [y,m,d] = f.split('-');
+  const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${d} ${meses[parseInt(m,10)-1]} ${y}`;
+}
+
+function renderMember(m){
+  const d = DATA[m.id];
+  const done = d && d.fecha;
+  const isOpen = openId === m.id;
+  const displayName = (done && d.nombreCompleto) ? d.nombreCompleto : m.name;
+  const showNickname = done && d.nombreCompleto && d.nombreCompleto.trim() !== m.name;
+  let html = `<div class="pill ${done?'done':''}" onclick="toggleOpen('${m.id}')">
+      <div class="pill-left">
+        <div class="check">${done?'✓':''}</div>
+        <div>
+          <div class="pill-name">${escapeHtml(displayName)}</div>
+          ${showNickname ? `<div class="pill-full">${escapeHtml(m.name)}</div>` : ''}
+        </div>
+      </div>
+      <div class="pill-right">
+        <div class="pill-status">${done? fmtFecha(d.fecha) : 'Tocar para completar'}</div>
+        ${done && d.hebreo ? `<div class="pill-status" dir="rtl" style="font-family:'Frank Ruhl Libre',serif;font-size:14px;">${escapeHtml(d.hebreo)}</div>` : ''}
+      </div>
+    </div>`;
+  if(isOpen){
+    const parts = (d && d.fecha) ? d.fecha.split('-') : ['',''.padStart(2,'0'),''];
+    const curY = d && d.fecha ? parseInt(parts[0],10) : '';
+    const curM = d && d.fecha ? parseInt(parts[1],10) : '';
+    const curD = d && d.fecha ? parseInt(parts[2],10) : '';
+    const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    let diaOpts = '<option value="">Día</option>';
+    for(let i=1;i<=31;i++) diaOpts += `<option value="${i}" ${curD===i?'selected':''}>${i}</option>`;
+    let mesOpts = '<option value="">Mes</option>';
+    meses.forEach((nm,idx) => { mesOpts += `<option value="${idx+1}" ${curM===idx+1?'selected':''}>${nm}</option>`; });
+    html += `<div class="form-panel">
+      <label>Nombre completo <span style="font-weight:400;color:#9a927c;">(nombre + al menos 1 apellido, ej: "Rosa Levin")</span></label>
+      <input type="text" id="completo-${m.id}" placeholder="Nombre y apellido" value="${d?escapeHtml(d.nombreCompleto||''):''}">
+      <label>Fecha de nacimiento</label>
+      <div class="date-row">
+        <div class="dia-field"><select id="dia-${m.id}">${diaOpts}</select></div>
+        <div class="mes-field"><select id="mes-${m.id}">${mesOpts}</select></div>
+        <div class="anio-field"><input type="number" inputmode="numeric" id="anio-${m.id}" placeholder="Año" value="${curY||''}" min="1900" max="2026"></div>
+      </div>
+      <label>Nombre en hebreo <span style="font-weight:400;color:#9a927c;">(opcional)</span></label>
+      <input type="text" dir="rtl" id="hebreo-${m.id}" placeholder="שם" value="${d?escapeHtml(d.hebreo||''):''}">
+      <div class="form-actions">
+        <button class="btn btn-cancel" onclick="event.stopPropagation();closePanel()">Cancelar</button>
+        <button class="btn btn-save" id="save-${m.id}" onclick="event.stopPropagation();saveMember('${m.id}')">Guardar</button>
+      </div>
+      <div class="form-msg" id="msg-${m.id}"></div>
+    </div>`;
+  }
+  return html;
+}
+
+function renderNode(node, depth){
+  let html = '';
+  const indentClass = depth === 0 ? '' : (depth === 1 ? 'indent1' : 'indent2');
+  html += `<div class="branch ${indentClass}">`;
+  if(node.couple) html += `<div class="couple-label">${escapeHtml(node.couple)}</div>`;
+  if(node.members) for(const m of node.members) html += renderMember(m);
+  if(node.children) for(const c of node.children) html += renderNode(c, Math.min(depth+1,2));
+  html += `</div>`;
+  return html;
+}
+
+function render(){
+  const tree = document.getElementById('tree');
+  let html = '';
+  html += `<div class="section"><div class="section-title">Bisabuelos, Oma y Opa</div>`;
+  html += renderNode(TREE[0], 0);
+  html += renderNode(TREE[1], 0);
+  html += `</div>`;
+  html += `<div class="section"><div class="section-title">${escapeHtml(TREE[2].couple)}</div>`;
+  for(const m of TREE[2].members) html += renderMember(m);
+  if(TREE[2].children) for(const c of TREE[2].children) html += renderNode(c, 1);
+  html += `</div>`;
+  for(let i=3;i<TREE.length;i++){
+    const node = TREE[i];
+    html += `<div class="section"><div class="section-title">${node.title}: ${escapeHtml(node.couple)}</div>`;
+    for(const m of node.members) html += renderMember(m);
+    if(node.children) for(const c of node.children) html += renderNode(c, 1);
+    html += `</div>`;
+  }
+  tree.innerHTML = html;
+  updateProgress();
+}
+
+function updateProgress(){
+  const total = ALL_MEMBERS.length;
+  const done = ALL_MEMBERS.filter(m => DATA[m.id] && DATA[m.id].fecha).length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('progressText').textContent = `${done} de ${total} completados`;
+  document.getElementById('progressPct').textContent = `${pct}%`;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function goToNextPending(){
+  const next = ALL_MEMBERS.find(m => !(DATA[m.id] && DATA[m.id].fecha));
+  if(!next){
+    alert('¡Ya está todo completo! 🎉');
+    return;
+  }
+  openId = next.id;
+  render();
+  setTimeout(()=>{
+    const pill = document.querySelector(`[onclick="toggleOpen('${next.id}')"]`);
+    if(pill) pill.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 50);
+}
+
+function toggleOpen(id){
+  openId = (openId === id) ? null : id;
+  render();
+  if(openId){
+    setTimeout(()=>{
+      const el = document.getElementById('completo-'+id);
+      if(el) el.scrollIntoView({behavior:'smooth', block:'center'});
+    }, 50);
+  }
+}
+
+function closePanel(){
+  openId = null;
+  render();
+}
+
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwxE3vBMj30mlQqWVRCixo6AdItFvaeyrlefKT4M_pduoGjiMMtncGmHWu8Z9j3nPq4sQ/exec';
+
+async function saveMember(id){
+  const nombreCompleto = document.getElementById('completo-'+id).value.trim();
+  const dia = document.getElementById('dia-'+id).value;
+  const mes = document.getElementById('mes-'+id).value;
+  const anio = document.getElementById('anio-'+id).value;
+  const hebreo = document.getElementById('hebreo-'+id).value.trim();
+  const msg = document.getElementById('msg-'+id);
+  const btn = document.getElementById('save-'+id);
+
+  const faltan = [];
+  if(!dia) faltan.push('día');
+  if(!mes) faltan.push('mes');
+  if(!anio) faltan.push('año');
+  if(faltan.length){
+    msg.textContent = `Falta completar: ${faltan.join(', ')}.`;
+    return;
+  }
+  const fecha = `${anio}-${String(mes).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+
+  const member = ALL_MEMBERS.find(x => x.id === id);
+  const payload = { id, relacion: member ? member.name : '', nombreCompleto, fecha, hebreo };
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error('fallo');
+    DATA[id] = { nombreCompleto, fecha, hebreo };
+    openId = null;
+    render();
+  }catch(e){
+    msg.textContent = 'No se pudo guardar, probá de nuevo.';
+    btn.disabled = false;
+    btn.textContent = 'Guardar';
+  }
+}
+
+function buildExportRows(){
+  return ALL_MEMBERS.map(m => {
+    const d = DATA[m.id] || {};
+    return {
+      "Nombre completo": d.nombreCompleto || m.name,
+      "Relación / apodo": m.name,
+      "Fecha de nacimiento": d.fecha ? fmtFecha(d.fecha) : '',
+      "Nombre en hebreo": d.hebreo || ''
+    };
+  });
+}
+
+function exportExcel(){
+  const rows = buildExportRows();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:22},{wch:26},{wch:20},{wch:18}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Árbol Familiar");
+  XLSX.writeFile(wb, "arbol-familiar.xlsx");
+}
+
+function exportPDF(){
+  const rows = buildExportRows();
+  const done = rows.filter(r => r["Fecha de nacimiento"]).length;
+  document.getElementById('printMeta').textContent = `${done} de ${rows.length} completados · generado ${new Date().toLocaleDateString('es-AR')}`;
+  const tbody = document.getElementById('printTableBody');
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${escapeHtml(r["Nombre completo"])}</td>
+      <td>${escapeHtml(r["Relación / apodo"])}</td>
+      <td>${escapeHtml(r["Fecha de nacimiento"])}</td>
+      <td dir="rtl">${escapeHtml(r["Nombre en hebreo"])}</td>
+    </tr>
+  `).join('');
+  window.print();
+}
+
+async function loadAll(){
+  render(); // mostrar el árbol enseguida
+  document.getElementById('progressText').textContent = 'Actualizando datos...';
+  try{
+    const res = await fetch(SCRIPT_URL, { method: 'GET' });
+    const json = await res.json();
+    for(const id in json){
+      const r = json[id];
+      if(r && r.fecha){
+        DATA[id] = { nombreCompleto: r.nombreCompleto, fecha: r.fecha, hebreo: r.hebreo };
+      }
+    }
+  }catch(e){
+    console.error('No se pudieron cargar los datos', e);
+  }
+  render();
+}
+
+loadAll();
+</script>
+</body>
+</html>
