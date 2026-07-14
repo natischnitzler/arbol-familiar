@@ -427,15 +427,13 @@ async function sugerirHebreo(id){
     alert('Primero escribí el nombre completo.');
     return;
   }
-  // Solo usamos el primer nombre (no el apellido) para la sugerencia
-  const primerNombre = nombre.split(' ')[0];
   btn.disabled = true;
   btn.textContent = '...';
   try{
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=iw&dt=t&q=${encodeURIComponent(primerNombre)}`;
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=iw&dt=t&q=${encodeURIComponent(nombre)}`;
     const res = await fetch(url);
     const json = await res.json();
-    const sugerido = json && json[0] && json[0][0] && json[0][0][0] ? json[0][0][0] : '';
+    const sugerido = (json && json[0]) ? json[0].map(seg => seg[0]).join('') : '';
     if(sugerido){
       hebreoInput.value = sugerido;
     }else{
