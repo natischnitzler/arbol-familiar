@@ -329,7 +329,11 @@ function renderMember(m){
         <div class="anio-field"><input type="number" inputmode="numeric" id="anio-${m.id}" placeholder="Año" value="${curY||''}" min="1900" max="2026"></div>
       </div>
       <label>Nombre en hebreo <span style="font-weight:400;color:#9a927c;">(opcional)</span></label>
-      <input type="text" dir="rtl" id="hebreo-${m.id}" placeholder="שם" value="${d?escapeHtml(d.hebreo||''):''}">
+      <div style="display:flex;gap:8px;align-items:stretch;">
+        <input type="text" dir="rtl" id="hebreo-${m.id}" placeholder="שם" value="${d?escapeHtml(d.hebreo||''):''}" style="flex:1;">
+        <button type="button" class="btn" style="flex:0 0 auto;background:#eee6cf;color:var(--olive-dark);padding:0 14px;" onclick="event.stopPropagation();sugerirHebreo('${m.id}')" id="sugerir-${m.id}">✨</button>
+      </div>
+      <div style="font-size:11.5px;color:#a39a80;margin-top:4px;">✨ sugiere una versión automática — revisala antes de guardar</div>
       <div class="form-actions">
         <button class="btn btn-cancel" onclick="event.stopPropagation();closePanel()">Cancelar</button>
         <button class="btn btn-save" id="save-${m.id}" onclick="event.stopPropagation();saveMember('${m.id}')">Guardar</button>
@@ -413,6 +417,37 @@ function closePanel(){
 }
 
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwxE3vBMj30mlQqWVRCixo6AdItFvaeyrlefKT4M_pduoGjiMMtncGmHWu8Z9j3nPq4sQ/exec';
+
+async function sugerirHebreo(id){
+  const nombreInput = document.getElementById('completo-'+id);
+  const hebreoInput = document.getElementById('hebreo-'+id);
+  const btn = document.getElementById('sugerir-'+id);
+  const nombre = nombreInput.value.trim() || (ALL_MEMBERS.find(x=>x.id===id)||{}).name || '';
+  if(!nombre){
+    alert('Primero escribí el nombre completo.');
+    return;
+  }
+  // Solo usamos el primer nombre (no el apellido) para la sugerencia
+  const primerNombre = nombre.split(' ')[0];
+  btn.disabled = true;
+  btn.textContent = '...';
+  try{
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=iw&dt=t&q=${encodeURIComponent(primerNombre)}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const sugerido = json && json[0] && json[0][0] && json[0][0][0] ? json[0][0][0] : '';
+    if(sugerido){
+      hebreoInput.value = sugerido;
+    }else{
+      alert('No se pudo generar una sugerencia, escribilo a mano.');
+    }
+  }catch(e){
+    alert('No se pudo conectar con el traductor. Escribilo a mano.');
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '✨';
+  }
+}
 
 async function saveMember(id){
   const nombreCompleto = document.getElementById('completo-'+id).value.trim();
