@@ -285,9 +285,11 @@ function escapeHtml(str){
 
 function fmtFecha(f){
   if(!f) return '';
-  const [y,m,d] = f.split('-');
+  const soloFecha = String(f).split('T')[0]; // por si viene con hora (ISO completo)
+  const [y,m,d] = soloFecha.split('-');
+  if(!y || !m || !d) return '';
   const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  return `${d} ${meses[parseInt(m,10)-1]} ${y}`;
+  return `${parseInt(d,10)} ${meses[parseInt(m,10)-1]} ${y}`;
 }
 
 function renderMember(m){
@@ -310,7 +312,8 @@ function renderMember(m){
       </div>
     </div>`;
   if(isOpen){
-    const parts = (d && d.fecha) ? d.fecha.split('-') : ['',''.padStart(2,'0'),''];
+    const fechaLimpia = (d && d.fecha) ? String(d.fecha).split('T')[0] : '';
+    const parts = fechaLimpia ? fechaLimpia.split('-') : ['','',''];
     const curY = d && d.fecha ? parseInt(parts[0],10) : '';
     const curM = d && d.fecha ? parseInt(parts[1],10) : '';
     const curD = d && d.fecha ? parseInt(parts[2],10) : '';
@@ -418,33 +421,72 @@ function closePanel(){
 
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwxE3vBMj30mlQqWVRCixo6AdItFvaeyrlefKT4M_pduoGjiMMtncGmHWu8Z9j3nPq4sQ/exec';
 
-async function sugerirHebreo(id){
+function transliterarPalabra(palabra){
+  palabra = palabra.toLowerCase();
+  let out = '';
+  for(let i=0; i<palabra.length; i++){
+    const dos = palabra.substr(i,2);
+    if(dos === 'ch'){ out += "צ'"; i++; continue; }
+    if(dos === 'll'){ out += 'י'; i++; continue; }
+    if(dos === 'rr'){ out += 'ר'; i++; continue; }
+    if(dos === 'qu'){ out += 'ק'; i++; continue; }
+    if(dos === 'gu' && /[ei]/.test(palabra[i+2]||'')){ out += 'ג'; i++; continue; }
+
+    const c = palabra[i];
+    const esUltima = (i === palabra.length-1);
+    const esPrimera = (i === 0);
+    const siguiente = palabra[i+1] || '';
+    switch(c){
+      case 'a': case 'á': out += (esUltima ? 'ה' : 'א'); break;
+      case 'e': case 'é': out += (esUltima ? 'ה' : (esPrimera ? 'א' : '')); break;
+      case 'i': case 'í': out += 'י'; break;
+      case 'o': case 'ó': out += 'ו'; break;
+      case 'u': case 'ú': case 'ü': out += 'ו'; break;
+      case 'b': out += 'ב'; break;
+      case 'c': out += /[ei]/.test(siguiente) ? 'ס' : 'ק'; break;
+      case 'd': out += 'ד'; break;
+      case 'f': out += 'פ'; break;
+      case 'g': out += /[ei]/.test(siguiente) ? 'ח' : 'ג'; break;
+      case 'h': break; // muda en español
+      case 'j': out += 'ח'; break;
+      case 'k': out += 'ק'; break;
+      case 'l': out += 'ל'; break;
+      case 'm': out += 'מ'; break;
+      case 'n': out += 'נ'; break;
+      case 'ñ': out += 'ני'; break;
+      case 'p': out += 'פ'; break;
+      case 'q': out += 'ק'; break;
+      case 'r': out += 'ר'; break;
+      case 's': out += 'ס'; break;
+      case 't': out += 'ט'; break;
+      case 'v': out += 'ב'; break;
+      case 'w': out += 'ו'; break;
+      case 'x': out += 'קס'; break;
+      case 'y': out += 'י'; break;
+      case 'z': out += 'ז'; break;
+      default: break;
+    }
+  }
+  const sofit = {'מ':'ם','נ':'ן','צ':'ץ','פ':'ף','כ':'ך'};
+  if(out.length && sofit[out[out.length-1]]){
+    out = out.slice(0,-1) + sofit[out[out.length-1]];
+  }
+  return out;
+}
+
+function transliterarNombre(nombreCompleto){
+  return nombreCompleto.trim().split(/\s+/).filter(Boolean).map(transliterarPalabra).join(' ');
+}
+
+function sugerirHebreo(id){
   const nombreInput = document.getElementById('completo-'+id);
   const hebreoInput = document.getElementById('hebreo-'+id);
-  const btn = document.getElementById('sugerir-'+id);
   const nombre = nombreInput.value.trim() || (ALL_MEMBERS.find(x=>x.id===id)||{}).name || '';
   if(!nombre){
     alert('Primero escribí el nombre completo.');
     return;
   }
-  btn.disabled = true;
-  btn.textContent = '...';
-  try{
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=iw&dt=t&q=${encodeURIComponent(nombre)}`;
-    const res = await fetch(url);
-    const json = await res.json();
-    const sugerido = (json && json[0]) ? json[0].map(seg => seg[0]).join('') : '';
-    if(sugerido){
-      hebreoInput.value = sugerido;
-    }else{
-      alert('No se pudo generar una sugerencia, escribilo a mano.');
-    }
-  }catch(e){
-    alert('No se pudo conectar con el traductor. Escribilo a mano.');
-  }finally{
-    btn.disabled = false;
-    btn.textContent = '✨';
-  }
+  hebreoInput.value = transliterarNombre(nombre);
 }
 
 async function saveMember(id){
